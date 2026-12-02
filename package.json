@@ -1,0 +1,13 @@
+{
+  "name": "swatch-cms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Metadata-driven, multi-site CMS on SQLite for SWATCH Shopify sections. Standalone: not part of Aurelia.",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "seed": "node --no-warnings src/seed.js",
+    "test": "node --no-warnings --test"
+  }
+}
