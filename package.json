@@ -1,13 +1,57 @@
 {
-  "name": "swatch-cms",
+  "name": "aurelia-ai-website-builder-saas",
   "version": "0.1.0",
   "private": true,
-  "description": "Metadata-driven, multi-site CMS on SQLite for SWATCH Shopify sections. Standalone: not part of Aurelia.",
-  "type": "module",
-  "engines": { "node": ">=22.5" },
   "scripts": {
-    "start": "node --no-warnings src/server.js",
-    "seed": "node --no-warnings src/seed.js",
-    "test": "node --no-warnings --test"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "prisma db seed",
+    "test:e2e": "playwright test",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^6.31.10",
+    "@google/genai": "^2.9.0",
+    "@measured/puck": "^0.20.2",
+    "@prisma/client": "^5.22.0",
+    "@react-three/drei": "^9.120.4",
+    "@react-three/fiber": "^8.17.10",
+    "@sentry/nextjs": "^10.59.0",
+    "@stripe/stripe-js": "^4.9.0",
+    "@vercel/blob": "^2.4.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^11.15.0",
+    "gsap": "^3.12.5",
+    "lucide-react": "^0.468.0",
+    "next": "^14.2.35",
+    "next-themes": "^0.4.4",
+    "openai": "^4.77.0",
+    "prisma": "^5.22.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "stripe": "^17.5.0",
+    "tailwind-merge": "^2.6.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^20.17.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   }
 }
