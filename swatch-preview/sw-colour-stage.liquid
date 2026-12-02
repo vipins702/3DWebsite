@@ -1,0 +1,1734 @@
+{%- comment -%}
+  SWATCH · Colour stage
+  One product stands centre stage in its own colour. Picking another colour
+  floods the stage from the swatch outward, the giant running word changes,
+  and the next product swings in while its neighbours wait at the edges.
+  The product turns around in 3D to show its back, leans toward the pointer,
+  and can be bought without leaving the stage. Standalone: add it to any theme.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign bold = s.body_font | font_modify: 'weight', 'bold'
+  assign first = section.blocks.first.settings
+  assign first_on = '#ffffff'
+  if first.dark_text
+    assign first_on = '#141414'
+  endif
+-%}
+
+{%- style -%}
+  {{ s.heading_font | font_face: font_display: 'swap' }}
+  {{ s.body_font | font_face: font_display: 'swap' }}
+  {{ bold | font_face: font_display: 'swap' }}
+  #sws-{{ section.id }} {
+    --sws-head: {{ s.heading_font.family }}, {{ s.heading_font.fallback_families }};
+    --sws-head-w: {{ s.heading_font.weight }};
+    --sws-body: {{ s.body_font.family }}, {{ s.body_font.fallback_families }};
+    --sws-h: {{ s.height }}svh;
+    --sws-run: {{ s.word_speed }}s;
+    --sws-auto: {{ s.autoplay }}s;
+    --sws-top: {{ s.header_space }}px;
+    --n: {{ section.blocks.size }};
+    --c: {{ first.color | default: '#f08a24' }};
+    --on: {{ first_on }};
+  }
+{%- endstyle -%}
+
+{%- if section.blocks.size > 0 -%}
+<sw-colour-stage
+  id="sws-{{ section.id }}"
+  class="sws"
+  data-format="{{ shop.money_format | strip_html | escape }}"
+  data-add-url="{{ routes.cart_add_url }}"
+  data-cart-url="{{ routes.cart_url }}"
+  data-after="{{ s.after_add }}"
+  data-count-at="{{ s.cart_count_selector | escape }}"
+  data-auto="{{ s.autoplay }}"
+  data-lean="{{ s.lean }}"
+>
+  <div class="sws-bg" aria-hidden="true"></div>
+  <div class="sws-wipe" aria-hidden="true" data-wipe></div>
+  <div class="sws-light" aria-hidden="true"></div>
+
+  {%- comment -%} the giant running word, one line per product {%- endcomment -%}
+  <div class="sws-words" aria-hidden="true">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign b = block.settings
+        assign word = b.word
+        if word == blank
+          assign word = b.product.title | split: ' ' | first | default: 'Colour'
+        endif
+      -%}
+      <div class="sws-word{% if forloop.first %} is-on{% endif %}" data-word>
+        <div class="sws-run">
+          {%- for n in (1..2) -%}
+            <span>
+              {%- for k in (1..4) -%}<b>{{ word | escape }}</b><i></i>{%- endfor -%}
+            </span>
+          {%- endfor -%}
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+
+  <header class="sws-top">
+    <div>
+      {%- if s.heading != blank -%}<h2 class="sws-heading">{{ s.heading | escape }}</h2>{%- endif -%}
+      {%- if s.eyebrow != blank -%}<p class="sws-eyebrow">{{ s.eyebrow | escape }}</p>{%- endif -%}
+    </div>
+    <button type="button" class="sws-turn" data-turn>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 12a8 3.4 0 1 0 16 0 8 3.4 0 0 0-11-3.2M9 5.5v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>{{ s.turn_label | escape }}</span>
+    </button>
+  </header>
+
+  {%- comment -%} the products {%- endcomment -%}
+  <div class="sws-stage" data-stage tabindex="0" role="group" aria-roledescription="carousel" aria-label="{{ s.heading | escape }}">
+    {%- for block in section.blocks -%}
+      {%- assign product = block.settings.product -%}
+      <div class="sws-item" data-item data-pos="{% if forloop.first %}0{% elsif forloop.index == 2 %}1{% elsif forloop.last %}-1{% else %}2{% endif %}" {{ block.shopify_attributes }}>
+        <div class="sws-lean">
+          <span class="sws-shadow"></span>
+          <div class="sws-flip" data-flip>
+            {%- if product.featured_image != blank -%}
+              {{ product.featured_image | image_url: width: 1400 | image_tag: loading: 'lazy', class: 'sws-face', sizes: '(min-width: 760px) 46vw, 86vw', widths: '400, 700, 1000, 1400', alt: product.featured_image.alt, draggable: 'false' }}
+              {%- if product.images[1] != blank -%}
+                {{ product.images[1] | image_url: width: 1400 | image_tag: loading: 'lazy', class: 'sws-face sws-face--back', sizes: '(min-width: 760px) 46vw, 86vw', widths: '400, 700, 1000, 1400', alt: '', draggable: 'false' }}
+              {%- endif -%}
+            {%- else -%}
+              {{ 'product-apparel-1' | placeholder_svg_tag: 'sws-face sws-ph' }}
+            {%- endif -%}
+          </div>
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+
+  {%- comment -%} the colour picker {%- endcomment -%}
+  <div class="sws-pick" role="tablist" aria-label="{{ s.pick_label | escape }}">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign b = block.settings
+        assign on = '#ffffff'
+        if b.dark_text
+          assign on = '#141414'
+        endif
+        assign name = b.word | default: b.product.title
+      -%}
+      <button
+        type="button"
+        class="sws-dot{% if forloop.first %} is-on{% endif %}"
+        role="tab"
+        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+        aria-label="{{ name | escape }}"
+        data-dot
+        data-color="{{ b.color }}"
+        data-on="{{ on }}"
+        style="--d: {{ b.color }}"
+      >
+        <svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="20"/></svg>
+        <i></i>
+      </button>
+    {%- endfor -%}
+  </div>
+  <div class="sws-nav">
+    <button type="button" data-prev aria-label="{{ s.prev_label | escape }}">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <span class="sws-count"><b data-now>01</b> / {{ section.blocks.size | prepend: '0' }}</span>
+    <button type="button" data-next aria-label="{{ s.next_label | escape }}">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </div>
+
+  {%- comment -%} what it is, and buying it: one panel per product {%- endcomment -%}
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign b = block.settings
+      assign product = b.product
+      assign variant = product.selected_or_first_available_variant
+      assign num = forloop.index | prepend: '0'
+      assign title = product.title
+      assign price = variant.price
+      assign was = variant.compare_at_price
+      if product == blank
+        assign title = 'sections.sw_colour_stage.placeholder_title' | t
+        assign price = 8900
+        assign was = 11000
+      endif
+    -%}
+    <div class="sws-panel{% if forloop.first %} is-on{% endif %}" data-panel{% unless forloop.first %} inert{% endunless %}>
+      <div class="sws-info">
+        <p class="sws-num"><span>{{ num }}</span>{% if b.note != blank %}<span>{{ b.note | escape }}</span>{% endif %}</p>
+        <h3 class="sws-title"><a href="{{ product.url | default: '#' }}">{{ title | escape }}</a></h3>
+        <p class="sws-price">
+          <b data-unit>{{ price | money }}</b>
+          <s data-was{% unless was > price %} hidden{% endunless %}>{{ was | money }}</s>
+        </p>
+      </div>
+
+      {%- if product != blank -%}
+        {%- form 'product', product, class: 'sws-form' -%}
+          {%- if product.has_only_default_variant -%}
+            <input type="hidden" name="id" value="{{ variant.id }}" data-price="{{ variant.price }}">
+          {%- elsif product.options.size > 1 or product.variants.size > 6 -%}
+            <label class="sws-select">
+              <span class="sws-sr">{{ product.options | join: ' / ' | escape }}</span>
+              <select name="id">
+                {%- for v in product.variants -%}
+                  <option
+                    value="{{ v.id }}"
+                    data-price="{{ v.price }}"
+                    data-was="{% if v.compare_at_price > v.price %}{{ v.compare_at_price }}{% endif %}"
+                    {% if v.id == variant.id %}selected{% endif %}
+                    {% unless v.available %}disabled{% endunless %}
+                  >
+                    {{- v.title | escape -}}
+                  </option>
+                {%- endfor -%}
+              </select>
+            </label>
+          {%- else -%}
+            <fieldset class="sws-opts">
+              <legend class="sws-sr">{{ product.options | join: ' / ' | escape }}</legend>
+              {%- for v in product.variants limit: 8 -%}
+                <label class="sws-opt{% unless v.available %} is-off{% endunless %}">
+                  <input
+                    type="radio"
+                    name="id"
+                    value="{{ v.id }}"
+                    data-price="{{ v.price }}"
+                    data-was="{% if v.compare_at_price > v.price %}{{ v.compare_at_price }}{% endif %}"
+                    {% if v.id == variant.id %}checked{% endif %}
+                    {% unless v.available %}disabled{% endunless %}
+                  >
+                  <span>{{ v.title | escape }}</span>
+                </label>
+              {%- endfor -%}
+            </fieldset>
+          {%- endif -%}
+          <div class="sws-buy">
+            <div class="sws-qty">
+              <button type="button" data-step="-1" aria-label="{{ s.less_label | escape }}">−</button>
+              <input type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric" aria-label="{{ s.qty_label | escape }}" data-qty>
+              <button type="button" data-step="1" aria-label="{{ s.more_label | escape }}">+</button>
+            </div>
+            <button type="submit" class="sws-add" data-add data-label="{{ s.add_label | escape }}" data-done="{{ s.added_label | escape }}"{% unless product.available %} disabled{% endunless %}>
+              <span data-add-text>{% if product.available %}{{ s.add_label | escape }}{% else %}{{ s.sold_out | escape }}{% endif %}</span>
+              <span class="sws-total" data-total>{{ price | money }}</span>
+            </button>
+          </div>
+        {%- endform -%}
+      {%- endif -%}
+    </div>
+  {%- endfor -%}
+
+  {%- comment -%} said out loud after an add, so nobody wonders whether it worked {%- endcomment -%}
+  <div class="sws-toast" data-toast role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 12.5l5.5 5.5L20 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+    <span class="sws-toast-text"><b>{{ s.toast_text | escape }}</b><span data-toast-item></span></span>
+    <a class="sws-toast-link" href="{{ routes.cart_url }}">{{ s.toast_link | escape }} <span data-toast-count></span></a>
+  </div>
+</sw-colour-stage>
+{%- endif -%}
+
+{% stylesheet %}
+  .sws {
+    --ease: cubic-bezier(0.7, 0, 0.2, 1);
+    --spring: cubic-bezier(0.3, 1.45, 0.45, 1);
+    --pad: clamp(20px, 3cqw, 52px);
+    /* the product: how wide, and where its centre sits */
+    --pw: min(40cqw, calc(62svh - var(--sws-top) * 0.6), 640px);
+    --py: calc(51% + var(--sws-top) * 0.3);
+    position: relative;
+    display: block;
+    container-type: inline-size;
+    height: clamp(560px, var(--sws-h), 960px);
+    overflow: hidden;
+    background: var(--c);
+    color: var(--on);
+    font-family: var(--sws-body);
+    isolation: isolate;
+    transition: color 0.5s 0.15s;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sws *,
+  .sws *::before,
+  .sws *::after {
+    box-sizing: border-box;
+  }
+  .sws-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sws-bg,
+  .sws-wipe,
+  .sws-light {
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+  }
+  .sws-bg {
+    background: var(--c);
+  }
+  /* the next colour, opening as a circle from wherever it was picked */
+  .sws-wipe {
+    z-index: -2;
+    background: var(--next, var(--c));
+    clip-path: circle(0% at var(--wx, 50%) var(--wy, 100%));
+  }
+  .sws-wipe.is-go {
+    clip-path: circle(150% at var(--wx, 50%) var(--wy, 100%));
+    transition: clip-path 1.05s var(--ease);
+  }
+  .sws-light {
+    z-index: -1;
+    background:
+      radial-gradient(46% 52% at 50% 46%, rgba(255, 255, 255, 0.3), transparent 72%),
+      linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.1));
+  }
+
+  /* ───── the running word ───── */
+  .sws-words {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(11% + var(--sws-top) * 0.6);
+    height: 24cqw;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .sws-word {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(70%) skewY(4deg);
+    transition: transform 0.9s var(--ease), opacity 0.45s;
+  }
+  .sws-word.is-on {
+    opacity: 1;
+    transform: none;
+  }
+  .sws-word.is-out {
+    opacity: 0;
+    transform: translateY(-70%) skewY(-4deg);
+  }
+  .sws-run {
+    display: flex;
+    flex: none;
+    font-family: var(--sws-head);
+    font-weight: 700;
+    font-size: 21cqw;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    animation: sws-run var(--sws-run) linear infinite;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+  .sws.is-in .sws-word.is-on .sws-run {
+    animation-play-state: running;
+  }
+  .sws-run > span {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+  .sws-run b {
+    font-weight: inherit;
+  }
+  .sws-run i {
+    width: 0.16em;
+    height: 0.16em;
+    margin: 0 0.24em;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+  }
+
+  /* ───── top line ───── */
+  .sws-top {
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    top: calc(var(--sws-top) + clamp(18px, 2.2cqw, 34px));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    z-index: 4;
+  }
+  .sws-heading {
+    margin: 0;
+    font-family: var(--sws-head);
+    font-weight: var(--sws-head-w);
+    font-size: clamp(18px, 1.5cqw, 24px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: inherit;
+  }
+  .sws-eyebrow {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.75;
+  }
+  .sws-turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 99px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .sws-turn svg {
+    transition: transform 0.7s var(--ease);
+  }
+  .sws-turn:hover {
+    background: var(--on);
+    border-color: var(--on);
+    color: var(--c);
+  }
+  .sws.is-turned .sws-turn svg {
+    transform: rotateY(180deg);
+  }
+  .sws-turn[hidden] {
+    display: none;
+  }
+
+  /* ───── the products ───── */
+  .sws-stage {
+    position: absolute;
+    inset: 0;
+    perspective: 1600px;
+    z-index: 1;
+    outline: 0;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sws-stage:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -8px;
+  }
+  .sws-item {
+    position: absolute;
+    left: 50%;
+    top: var(--py);
+    width: var(--pw);
+    aspect-ratio: 1;
+    margin: calc(var(--pw) / -2) 0 0 calc(var(--pw) / -2);
+    transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(var(--s, 1)) rotate(var(--r, 0deg));
+    opacity: var(--o, 1);
+    transition: transform 1.05s var(--spring), opacity 0.6s, filter 0.6s;
+    will-change: transform;
+  }
+  .sws-item[data-pos='0'] {
+    z-index: 3;
+    cursor: pointer;
+  }
+  /* the neighbours wait at the edges, small and out of focus */
+  .sws-item[data-pos='-1'] {
+    --x: -47cqw;
+    --y: 6%;
+    --s: 0.44;
+    --r: -10deg;
+    --o: 0.92;
+    filter: blur(2px) saturate(0.9);
+    z-index: 2;
+    cursor: pointer;
+  }
+  .sws-item[data-pos='1'] {
+    --x: 47cqw;
+    --y: 6%;
+    --s: 0.44;
+    --r: 10deg;
+    --o: 0.92;
+    filter: blur(2px) saturate(0.9);
+    z-index: 2;
+    cursor: pointer;
+  }
+  .sws-item[data-pos='-2'] {
+    --x: -82cqw;
+    --y: 14%;
+    --s: 0.3;
+    --r: -18deg;
+    --o: 0;
+    transition-duration: 0.7s, 0.25s, 0.25s;
+  }
+  .sws-item[data-pos='2'] {
+    --x: 82cqw;
+    --y: 14%;
+    --s: 0.3;
+    --r: 18deg;
+    --o: 0;
+    transition-duration: 0.7s, 0.25s, 0.25s;
+  }
+  @media (hover: hover) {
+    .sws-item[data-pos='-1']:hover {
+      --x: -44cqw;
+      --s: 0.48;
+      filter: none;
+    }
+    .sws-item[data-pos='1']:hover {
+      --x: 44cqw;
+      --s: 0.48;
+      filter: none;
+    }
+  }
+  .sws-lean {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    animation: sws-float 6s ease-in-out infinite;
+    animation-play-state: paused;
+  }
+  .sws.is-in .sws-item[data-pos='0'] .sws-lean {
+    animation-play-state: running;
+  }
+  /* arriving at the centre, it swings once like something just hung up */
+  .sws-item.is-arriving .sws-flip {
+    animation: sws-swing 1.25s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  .sws-flip {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: 50% 8%;
+    transform: rotateY(calc(var(--turn, 0) * 180deg));
+    transition: transform 0.95s var(--ease);
+  }
+  .sws-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    filter: drop-shadow(0 2.4cqw 2.2cqw rgba(0, 0, 0, 0.28));
+    pointer-events: none;
+  }
+  .sws-face--back {
+    transform: rotateY(180deg);
+  }
+  .sws-ph {
+    opacity: 0.45;
+  }
+  .sws-shadow {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    bottom: -5%;
+    height: 7%;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    filter: blur(16px);
+    transform: translateX(calc(var(--ry, 0deg) / 1deg * -1.2px));
+  }
+
+  /* before it has been seen, everything waits off stage */
+  .sws.is-ready:not(.is-in) .sws-item {
+    --y: -30%;
+    --o: 0;
+  }
+  .sws.is-ready:not(.is-in) .sws-word {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+  .sws.is-ready:not(.is-in) .sws-top,
+  .sws.is-ready:not(.is-in) .sws-pick,
+  .sws.is-ready:not(.is-in) .sws-nav,
+  .sws.is-ready:not(.is-in) .sws-panel {
+    opacity: 0;
+  }
+  .sws-top,
+  .sws-pick,
+  .sws-nav {
+    transition: opacity 0.8s 0.5s;
+  }
+
+  /* ───── colour picker ───── */
+  .sws-pick {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--pad) + 2px);
+    display: flex;
+    gap: 6px;
+    transform: translateX(-50%);
+    z-index: 4;
+  }
+  .sws-dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .sws-dot i {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--d);
+    box-shadow: 0 0 0 2px var(--on);
+    transition: transform 0.4s var(--spring), box-shadow 0.4s;
+  }
+  .sws-dot:hover i {
+    transform: scale(1.25);
+  }
+  .sws-dot.is-on i {
+    transform: scale(1.3);
+  }
+  .sws-dot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .sws-dot circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-dasharray: 125.7;
+    stroke-dashoffset: 125.7;
+    opacity: 0;
+  }
+  .sws-dot.is-on circle {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.6s var(--ease);
+  }
+  /* while it turns by itself, the ring around the dot is the timer */
+  .sws.is-auto.is-in .sws-dot.is-on circle {
+    transition: none;
+    animation: sws-ring var(--sws-auto) linear forwards;
+  }
+  .sws-dot:focus-visible,
+  .sws-nav button:focus-visible,
+  .sws-turn:focus-visible,
+  .sws-add:focus-visible,
+  .sws-qty button:focus-visible,
+  .sws-title a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .sws-nav {
+    position: absolute;
+    left: 50%;
+    bottom: var(--pad);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: calc(var(--n) * 50px + 150px);
+    transform: translateX(-50%);
+    z-index: 3;
+  }
+  .sws-nav button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.3s var(--spring);
+  }
+  .sws-nav button:hover {
+    background: var(--on);
+    border-color: var(--on);
+    color: var(--c);
+    transform: scale(1.08);
+  }
+  .sws-count {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+  .sws-count b {
+    font-weight: 700;
+  }
+
+  /* ───── the panels ───── */
+  .sws-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s 0.5s, opacity 0.8s 0.5s;
+  }
+  .sws-panel.is-on {
+    visibility: visible;
+    transition: visibility 0s, opacity 0.8s 0.5s;
+  }
+  .sws-info,
+  .sws-form {
+    position: absolute;
+    bottom: var(--pad);
+    pointer-events: auto;
+  }
+  .sws-info {
+    left: var(--pad);
+    width: min(30cqw, 420px);
+  }
+  .sws-form {
+    right: var(--pad);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 0;
+  }
+  /* each line of a panel slides up out of its own mask */
+  .sws-num,
+  .sws-title,
+  .sws-price,
+  .sws-opts,
+  .sws-buy {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: transform 0.5s var(--ease), opacity 0.3s;
+  }
+  .sws-panel.is-on .sws-num,
+  .sws-panel.is-on .sws-title,
+  .sws-panel.is-on .sws-price,
+  .sws-panel.is-on .sws-opts,
+  .sws-panel.is-on .sws-buy {
+    opacity: 1;
+    transform: none;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--dl, 0.35s), opacity 0.5s var(--dl, 0.35s);
+  }
+  .sws-title {
+    --dl: 0.42s;
+  }
+  .sws-price,
+  .sws-opts {
+    --dl: 0.5s;
+  }
+  .sws-buy {
+    --dl: 0.58s;
+  }
+  .sws-num {
+    display: flex;
+    gap: 14px;
+    margin: 0;
+    font-size: 13px;
+  }
+  .sws-num span + span {
+    opacity: 0.8;
+  }
+  .sws-title {
+    margin: 10px 0 0;
+    font-family: var(--sws-head);
+    font-weight: var(--sws-head-w);
+    font-size: clamp(28px, 3.3cqw, 56px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: inherit;
+  }
+  .sws-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .sws-price {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 14px 0 0;
+    font-size: 18px;
+  }
+  .sws-price b {
+    font-weight: 700;
+  }
+  .sws-price s {
+    font-size: 14px;
+    opacity: 0.75;
+  }
+  .sws-opts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 30cqw;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .sws-opt {
+    position: relative;
+    cursor: pointer;
+  }
+  .sws-opt input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .sws-opt span {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 99px;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--spring);
+  }
+  .sws-opt:hover span {
+    transform: translateY(-2px);
+  }
+  .sws-opt input:checked + span {
+    background: var(--on);
+    border-color: var(--on);
+    color: var(--c);
+  }
+  .sws-opt input:focus-visible + span {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .sws-opt.is-off span {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+  .sws-select {
+    position: relative;
+    display: block;
+    opacity: 0;
+    transform: translateY(26px);
+    transition: transform 0.5s var(--ease), opacity 0.3s;
+  }
+  .sws-panel.is-on .sws-select {
+    --dl: 0.5s;
+    opacity: 1;
+    transform: none;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--dl), opacity 0.5s var(--dl);
+  }
+  .sws-select select {
+    min-width: 230px;
+    height: 46px;
+    margin: 0;
+    padding: 0 44px 0 20px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 99px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    appearance: none;
+    cursor: pointer;
+  }
+  .sws-select option {
+    color: #141414;
+  }
+  .sws-select::after {
+    content: '';
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  .sws-select select:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .sws-buy {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sws-qty {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .sws-qty button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .sws-qty input {
+    width: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 17px;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .sws-qty input::-webkit-outer-spin-button,
+  .sws-qty input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  .sws-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    min-width: 230px;
+    min-height: 58px;
+    margin: 0;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--on);
+    color: var(--c);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.3s var(--spring), opacity 0.2s, color 0.5s 0.15s, background 0.5s 0.15s;
+  }
+  .sws-add:hover {
+    transform: scale(1.04);
+  }
+  .sws-add:active {
+    transform: scale(0.97);
+  }
+  .sws-add:disabled {
+    cursor: default;
+  }
+  .sws-total {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+
+  /* ───── the confirmation after an add ───── */
+  .sws-toast {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--sws-top) + clamp(18px, 2.2cqw, 34px));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: calc(100% - var(--pad) * 2);
+    min-height: 54px;
+    padding: 8px 8px 8px 20px;
+    border-radius: 99px;
+    background: var(--on);
+    color: var(--c);
+    font-size: 14px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+    transform: translate(-50%, 0);
+    z-index: 6;
+    animation: sws-toast 0.6s var(--spring);
+  }
+  .sws-toast[hidden] {
+    display: none;
+  }
+  .sws-toast-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+  }
+  .sws-toast-text b {
+    font-weight: 700;
+  }
+  .sws-toast-text span {
+    font-size: 12px;
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sws-toast-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 99px;
+    background: var(--c);
+    color: var(--on);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .sws-toast-link:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+  @keyframes sws-toast {
+    from { opacity: 0; transform: translate(-50%, -24px) scale(0.92); }
+  }
+  @keyframes sws-run {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes sws-float {
+    0%, 100% { translate: 0 -1.6%; }
+    50% { translate: 0 1.6%; }
+  }
+  @keyframes sws-swing {
+    0% { rotate: 0deg; }
+    22% { rotate: 7deg; }
+    48% { rotate: -4.5deg; }
+    72% { rotate: 2deg; }
+    100% { rotate: 0deg; }
+  }
+  @keyframes sws-ring {
+    from { stroke-dashoffset: 125.7; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* ───── phones ───── */
+  @container (max-width: 760px) {
+    .sws-words {
+      top: 12%;
+      height: 34cqw;
+    }
+    .sws-run {
+      font-size: 31cqw;
+    }
+    .sws-eyebrow {
+      display: none;
+    }
+    .sws-turn {
+      min-height: 36px;
+      padding: 0 12px;
+    }
+    .sws-item[data-pos='-1'] {
+      --x: -62cqw;
+      --y: 2%;
+      --s: 0.4;
+    }
+    .sws-item[data-pos='1'] {
+      --x: 62cqw;
+      --y: 2%;
+      --s: 0.4;
+    }
+    .sws-item[data-pos='-2'] {
+      --x: -120cqw;
+    }
+    .sws-item[data-pos='2'] {
+      --x: 120cqw;
+    }
+    .sws-nav {
+      display: none;
+    }
+    .sws-pick {
+      bottom: auto;
+      top: calc(var(--py) + var(--pw) / 2 + 3%);
+    }
+    .sws-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 14px;
+      padding: 0 20px 20px;
+    }
+    .sws-info,
+    .sws-form {
+      position: static;
+      width: auto;
+    }
+    .sws-info {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 0 14px;
+    }
+    .sws-num {
+      grid-column: 1 / -1;
+    }
+    .sws-title {
+      margin-top: 6px;
+      font-size: 30px;
+    }
+    .sws-price {
+      margin: 0 0 3px;
+    }
+    .sws-form {
+      align-items: stretch;
+      gap: 12px;
+    }
+    .sws-opts {
+      justify-content: flex-start;
+      max-width: none;
+    }
+    .sws-opt span {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 12px;
+    }
+    .sws-select select {
+      width: 100%;
+    }
+    .sws-add {
+      flex: 1;
+      min-width: 0;
+      min-height: 54px;
+    }
+  }
+  /* the section is its own container, so its own height on phones needs a media query */
+  @media (max-width: 760px) {
+    .sws {
+      --pad: 20px;
+      --pw: min(84vw, 44svh);
+      --py: 38%;
+      height: max(660px, 92svh);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sws-run,
+    .sws-lean,
+    .sws-item.is-arriving .sws-flip,
+    .sws.is-auto.is-in .sws-dot.is-on circle,
+    .sws-toast {
+      animation: none;
+    }
+    .sws-item,
+    .sws-flip,
+    .sws-word,
+    .sws-wipe.is-go,
+    .sws-num,
+    .sws-title,
+    .sws-price,
+    .sws-opts,
+    .sws-buy {
+      transition-duration: 0.01s !important;
+      transition-delay: 0s !important;
+    }
+    .sws-lean {
+      transform: none;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (function () {
+    if (customElements.get('sw-colour-stage')) return;
+
+    customElements.define('sw-colour-stage', class extends HTMLElement {
+      connectedCallback() {
+        var self = this;
+        var all = function (q) { return [].slice.call(self.querySelectorAll(q)); };
+        this.stage = this.querySelector('[data-stage]');
+        this.items = all('[data-item]');
+        this.words = all('[data-word]');
+        this.dots = all('[data-dot]');
+        this.panels = all('[data-panel]');
+        this.wipe = this.querySelector('[data-wipe]');
+        this.turnBtn = this.querySelector('[data-turn]');
+        this.nowEl = this.querySelector('[data-now]');
+        this.n = this.items.length;
+        this.index = 0;
+        this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!this.n) return;
+        this.classList.add('is-ready');
+        this.place();
+        this.turnable();
+
+        if ('IntersectionObserver' in window) {
+          this.io = new IntersectionObserver(function (e) {
+            self.seen = e[0].isIntersecting;
+            if (self.seen && !self.classList.contains('is-in')) { self.classList.add('is-in'); self.arrive(); self.autoplay(); }
+          }, { threshold: 0.3 });
+          this.io.observe(this);
+        } else {
+          this.seen = true;
+          this.classList.add('is-in');
+        }
+
+        this.addEventListener('click', function (e) {
+          var t = e.target, dot = t.closest('[data-dot]');
+          if (dot) { self.stop(); self.go(self.dots.indexOf(dot), dot); return; }
+          if (t.closest('[data-prev]')) { self.stop(); self.go(self.index - 1, t.closest('[data-prev]')); return; }
+          if (t.closest('[data-next]')) { self.stop(); self.go(self.index + 1, t.closest('[data-next]')); return; }
+          if (t.closest('[data-turn]')) { self.stop(); self.turn(); return; }
+          var step = t.closest('[data-step]');
+          if (step) { self.step(step); return; }
+        });
+        this.addEventListener('change', function (e) { var p = e.target.closest('[data-panel]'); if (p) self.price(p); });
+        this.addEventListener('input', function (e) { if (e.target.matches('[data-qty]')) self.price(e.target.closest('[data-panel]')); });
+        this.addEventListener('submit', function (e) {
+          var form = e.target.closest('.sws-form');
+          if (form) { e.preventDefault(); self.add(form); }
+        });
+        this.stage.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); self.stop(); self.go(self.index - 1); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); self.stop(); self.go(self.index + 1); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.stop(); self.turn(); }
+        });
+
+        /* on the stage: a swipe changes the product, a tap turns it or brings a neighbour in */
+        var down = null;
+        this.stage.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          down = { x: e.clientX, y: e.clientY, item: e.target.closest('[data-item]') };
+        });
+        window.addEventListener('pointerup', this.onUp = function (e) {
+          if (!down) return;
+          var dx = e.clientX - down.x, dy = e.clientY - down.y, item = down.item;
+          down = null;
+          if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) { self.stop(); self.go(self.index + (dx < 0 ? 1 : -1)); return; }
+          if (Math.abs(dx) + Math.abs(dy) > 10 || !item) return;
+          self.stop();
+          if (item.dataset.pos === '0') self.turn();
+          else self.go(self.items.indexOf(item), item);
+        });
+        window.addEventListener('pointercancel', this.onCancel = function () { down = null; });
+
+        /* the product leans toward the pointer */
+        var lean = Number(this.dataset.lean) || 0;
+        if (lean && !this.still && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+          var frame = function () {
+            raf = 0;
+            cx += (tx - cx) * 0.07;
+            cy += (ty - cy) * 0.07;
+            self.stage.style.setProperty('--ry', (cx * lean).toFixed(2) + 'deg');
+            self.stage.style.setProperty('--rx', (cy * -lean * 0.6).toFixed(2) + 'deg');
+            if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(frame);
+          };
+          var kick = function () { if (!raf) raf = requestAnimationFrame(frame); };
+          this.addEventListener('pointermove', function (e) {
+            var r = self.getBoundingClientRect();
+            tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+            ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+            kick();
+          });
+          this.addEventListener('pointerleave', function () { tx = ty = 0; kick(); });
+        }
+      }
+
+      disconnectedCallback() {
+        clearTimeout(this.autoT);
+        if (this.io) this.io.disconnect();
+        window.removeEventListener('pointerup', this.onUp);
+        window.removeEventListener('pointercancel', this.onCancel);
+      }
+
+      /* each product's place: 0 centre, ±1 waiting at an edge, ±2 off stage */
+      place() {
+        var n = this.n, at = ((this.index % n) + n) % n;
+        this.items.forEach(function (el, k) {
+          var d = k - at;
+          if (d > n / 2) d -= n;
+          if (d < -n / 2) d += n;
+          if (n === 2 && d === -1) d = 1;
+          el.dataset.pos = String(Math.max(-2, Math.min(2, d)));
+        });
+      }
+      arrive() {
+        if (this.still) return;
+        var el = this.items[((this.index % this.n) + this.n) % this.n];
+        el.classList.remove('is-arriving');
+        void el.offsetWidth;
+        el.classList.add('is-arriving');
+      }
+      turnable() {
+        var el = this.items[((this.index % this.n) + this.n) % this.n];
+        if (this.turnBtn) this.turnBtn.hidden = el.querySelectorAll('.sws-face').length < 2;
+      }
+      turn() {
+        var el = this.items[((this.index % this.n) + this.n) % this.n];
+        if (el.querySelectorAll('.sws-face').length < 2) return;
+        var flip = el.querySelector('[data-flip]');
+        var t = (Number(flip.dataset.t) || 0) + 1;
+        flip.dataset.t = t;
+        flip.style.setProperty('--turn', t);
+        this.classList.toggle('is-turned', t % 2 === 1);
+      }
+
+      go(index, from) {
+        var n = this.n, at = ((index % n) + n) % n, was = ((this.index % n) + n) % n;
+        if (at === was) return;
+        var self = this, dot = this.dots[at];
+        var forward = index > this.index;
+        this.index = index;
+
+        /* the new colour opens from where it was picked */
+        var box = this.getBoundingClientRect(), o = (from || dot).getBoundingClientRect();
+        this.wipe.classList.remove('is-go');
+        this.wipe.style.setProperty('--next', dot.dataset.color);
+        this.wipe.style.setProperty('--wx', (((o.left + o.width / 2 - box.left) / box.width) * 100).toFixed(1) + '%');
+        this.wipe.style.setProperty('--wy', (((o.top + o.height / 2 - box.top) / box.height) * 100).toFixed(1) + '%');
+        void this.wipe.offsetWidth;
+        this.wipe.classList.add('is-go');
+        clearTimeout(this.wipeT);
+        this.wipeT = setTimeout(function () {
+          self.style.setProperty('--c', dot.dataset.color);
+          self.wipe.classList.remove('is-go');
+        }, this.still ? 20 : 1080);
+        /* text and buttons take the new colour pair straight away, behind the wipe */
+        this.style.setProperty('--on', dot.dataset.on);
+        this.querySelectorAll('.sws-add, .sws-opt, .sws-turn, .sws-nav').forEach(function (el) { el.style.setProperty('--c', dot.dataset.color); });
+
+        /* the old word leaves upward, the new one comes from below */
+        this.words.forEach(function (w, k) {
+          w.classList.toggle('is-out', k === was);
+          w.classList.toggle('is-on', k === at);
+          if (k !== was && k !== at) w.classList.remove('is-out');
+        });
+        var old = this.items[was].querySelector('[data-flip]');
+        old.dataset.t = 0;
+        old.style.setProperty('--turn', 0);
+        this.classList.remove('is-turned');
+
+        this.place();
+        this.arrive();
+        this.turnable();
+        this.dots.forEach(function (d, k) { d.classList.toggle('is-on', k === at); d.setAttribute('aria-selected', k === at ? 'true' : 'false'); });
+        this.panels.forEach(function (p, k) { p.classList.toggle('is-on', k === at); p.inert = k !== at; });
+        this.price(this.panels[at]);
+        if (this.nowEl) this.nowEl.textContent = (at < 9 ? '0' : '') + (at + 1);
+        return forward;
+      }
+
+      autoplay() {
+        var self = this, secs = Number(this.dataset.auto) || 0;
+        if (!secs || this.still || this.stopped || this.n < 2) return;
+        this.classList.add('is-auto');
+        clearTimeout(this.autoT);
+        this.autoT = setTimeout(function () {
+          if (self.stopped) return;
+          if (self.seen && !document.hidden) self.go(self.index + 1);
+          self.autoplay();
+        }, secs * 1000);
+      }
+      /* it stops turning by itself for good once the shopper touches anything */
+      stop() {
+        this.stopped = true;
+        clearTimeout(this.autoT);
+        this.classList.remove('is-auto');
+      }
+
+      step(btn) {
+        this.stop();
+        var input = btn.parentNode.querySelector('[data-qty]');
+        input.value = Math.max(1, Math.min(99, (Number(input.value) || 1) + Number(btn.dataset.step)));
+        this.price(btn.closest('[data-panel]'));
+      }
+      money(cents) {
+        var f = this.dataset.format || '';
+        var n = cents / 100;
+        var group = function (str, sep) { return str.replace(/\B(?=(\d{3})+(?!\d))/g, sep); };
+        var fixed = n.toFixed(2).split('.');
+        var out = function (kind) {
+          switch (kind) {
+            case 'amount_no_decimals': return group(String(Math.round(n)), ',');
+            case 'amount_with_comma_separator': return group(fixed[0], '.') + ',' + fixed[1];
+            case 'amount_no_decimals_with_comma_separator': return group(String(Math.round(n)), '.');
+            case 'amount_with_apostrophe_separator': return group(fixed[0], "'") + '.' + fixed[1];
+            default: return group(fixed[0], ',') + '.' + fixed[1];
+          }
+        };
+        var done = f.replace(/\{\{\s*(\w+)\s*\}\}/, function (_, kind) { return out(kind); });
+        return done === f ? '$' + out('amount') : done;
+      }
+      /* after an add: say so on the stage, and bring the theme's own cart count up to date */
+      added(picked, qty, form) {
+        var self = this, toast = this.querySelector('[data-toast]');
+        var panel = form.closest('[data-panel]');
+        var name = panel.querySelector('.sws-title').textContent.trim();
+        var option = picked.tagName === 'OPTION' ? picked.textContent.trim() : (picked.type === 'radio' ? picked.parentNode.textContent.trim() : '');
+        var root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+        fetch(root + 'cart.js', { headers: { Accept: 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (cart) {
+            if (toast) {
+              toast.querySelector('[data-toast-item]').textContent = name + (option ? ' · ' + option : '') + ' × ' + qty;
+              toast.querySelector('[data-toast-count]').textContent = '(' + cart.item_count + ')';
+              toast.hidden = true;
+              void toast.offsetWidth;
+              toast.hidden = false;
+              clearTimeout(self.toastT);
+              self.toastT = setTimeout(function () { toast.hidden = true; }, 7000);
+            }
+            /* the theme's cart count: the places the merchant named, then the usual ones */
+            var where = (self.dataset.countAt || '') + (self.dataset.countAt ? ', ' : '') + '[data-cart-count], .cart-count, .cart-count-bubble span[aria-hidden="true"]';
+            try {
+              document.querySelectorAll(where).forEach(function (el) {
+                if (self.contains(el)) return;
+                el.textContent = cart.item_count;
+                el.hidden = false;
+              });
+            } catch (e) {}
+            /* and the events themes commonly listen for to redraw their cart */
+            ['sw:cart-added', 'cart:refresh', 'cart:updated', 'cart:change'].forEach(function (type) {
+              document.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { cart: cart } }));
+            });
+          })
+          .catch(function () {});
+      }
+      /* the chosen variant: a ticked button, the chosen line of the menu, or the only one there is */
+      picked(scope) {
+        var menu = scope.querySelector('select[name="id"]');
+        if (menu) return menu.options[menu.selectedIndex];
+        return scope.querySelector('input[name="id"]:checked') || scope.querySelector('input[name="id"]');
+      }
+      /* the price follows the chosen option; the total on the button follows the quantity */
+      price(panel) {
+        if (!panel) return;
+        var picked = this.picked(panel);
+        if (!picked) return;
+        var qtyEl = panel.querySelector('[data-qty]');
+        var qty = Math.max(1, Number(qtyEl && qtyEl.value) || 1);
+        var unit = Number(picked.dataset.price) || 0, was = Number(picked.dataset.was) || 0;
+        panel.querySelector('[data-unit]').textContent = this.money(unit);
+        var wasEl = panel.querySelector('[data-was]');
+        if (picked.type !== 'hidden') { wasEl.hidden = !(was > unit); if (was > unit) wasEl.textContent = this.money(was); }
+        var total = panel.querySelector('[data-total]');
+        if (total) total.textContent = this.money(unit * qty);
+      }
+      add(form) {
+        this.stop();
+        var self = this, btn = form.querySelector('[data-add]'), text = form.querySelector('[data-add-text]');
+        var picked = this.picked(form);
+        var qty = Math.max(1, Number(form.querySelector('[data-qty]').value) || 1);
+        if (!picked || btn.disabled) return;
+        btn.disabled = true;
+        var say = function (words, ms) {
+          text.textContent = words;
+          setTimeout(function () { text.textContent = btn.dataset.label; btn.disabled = false; }, ms);
+        };
+        fetch((this.dataset.addUrl || '/cart/add') + '.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items: [{ id: Number(picked.value), quantity: qty }] })
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+          .then(function (res) {
+            if (!res.ok) { say(res.body.description || res.body.message || btn.dataset.label, 2600); return; }
+            if (self.dataset.after === 'cart') { window.location.href = self.dataset.cartUrl || '/cart'; return; }
+            say(btn.dataset.done || btn.dataset.label, 1800);
+            self.added(picked, qty, form);
+          })
+          .catch(function () { form.submit(); });
+      }
+    });
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "SW Colour stage",
+  "tag": "section",
+  "class": "sw-section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Add one block per product and give each its own colour. Use cut-out product pictures on a transparent background (PNG or WebP). If a product has a second picture, shoppers can turn it around to see it."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "The colour drop"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Small text",
+      "default": "Five colours. One jacket."
+    },
+    {
+      "type": "range",
+      "id": "height",
+      "label": "Height",
+      "min": 70,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100,
+      "info": "As a share of the screen height."
+    },
+    {
+      "type": "range",
+      "id": "header_space",
+      "label": "Room for the header",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 0,
+      "info": "If your theme's header floats over this section, set this to the header's height."
+    },
+    {
+      "type": "range",
+      "id": "autoplay",
+      "label": "Change colour by itself every",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "unit": "s",
+      "default": 5,
+      "info": "0 turns this off. It stops for good once a shopper touches the stage."
+    },
+    {
+      "type": "range",
+      "id": "word_speed",
+      "label": "Time for the giant word to cross",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "unit": "s",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "lean",
+      "label": "Lean toward the pointer",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "°",
+      "default": 10
+    },
+    {
+      "type": "select",
+      "id": "after_add",
+      "label": "After adding to the cart",
+      "default": "stay",
+      "options": [
+        {
+          "value": "stay",
+          "label": "Stay here and confirm on the button"
+        },
+        {
+          "value": "cart",
+          "label": "Go to the cart"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "cart_count_selector",
+      "label": "Your theme's cart count",
+      "info": "Optional. If the number on your cart icon does not change after an add, paste the CSS selector of that number here (for example #cart-count) and the section will update it."
+    },
+    {
+      "type": "header",
+      "content": "Words"
+    },
+    {
+      "type": "text",
+      "id": "turn_label",
+      "label": "Turn button",
+      "default": "Turn it around"
+    },
+    {
+      "type": "text",
+      "id": "add_label",
+      "label": "Add button",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Added message",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "toast_text",
+      "label": "Added notice",
+      "default": "Added to your bag"
+    },
+    {
+      "type": "text",
+      "id": "toast_link",
+      "label": "Added notice link",
+      "default": "View bag"
+    },
+    {
+      "type": "text",
+      "id": "sold_out",
+      "label": "Sold out label",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "pick_label",
+      "label": "Colour picker (for screen readers)",
+      "default": "Colours"
+    },
+    {
+      "type": "text",
+      "id": "prev_label",
+      "label": "Previous button (for screen readers)",
+      "default": "Previous colour"
+    },
+    {
+      "type": "text",
+      "id": "next_label",
+      "label": "Next button (for screen readers)",
+      "default": "Next colour"
+    },
+    {
+      "type": "text",
+      "id": "qty_label",
+      "label": "Quantity (for screen readers)",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "less_label",
+      "label": "Minus button (for screen readers)",
+      "default": "One less"
+    },
+    {
+      "type": "text",
+      "id": "more_label",
+      "label": "Plus button (for screen readers)",
+      "default": "One more"
+    },
+    {
+      "type": "header",
+      "content": "Look"
+    },
+    {
+      "type": "font_picker",
+      "id": "heading_font",
+      "label": "Heading and giant word font",
+      "default": "dm_sans_n5"
+    },
+    {
+      "type": "font_picker",
+      "id": "body_font",
+      "label": "Text font",
+      "default": "dm_sans_n4"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Product",
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        },
+        {
+          "type": "color",
+          "id": "color",
+          "label": "Stage colour",
+          "default": "#f08a24"
+        },
+        {
+          "type": "checkbox",
+          "id": "dark_text",
+          "label": "Use dark text on this colour",
+          "info": "For pale colours.",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "word",
+          "label": "Giant word",
+          "info": "Runs behind the product. Leave it empty to use the first word of the product's name."
+        },
+        {
+          "type": "text",
+          "id": "note",
+          "label": "Small line",
+          "default": "Recycled down fill"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [
+    {
+      "name": "SW Colour stage",
+      "blocks": [
+        {
+          "type": "product",
+          "settings": {
+            "color": "#f08a24",
+            "word": "Tangerine"
+          }
+        },
+        {
+          "type": "product",
+          "settings": {
+            "color": "#d9434e",
+            "word": "Berry"
+          }
+        },
+        {
+          "type": "product",
+          "settings": {
+            "color": "#2f5bea",
+            "word": "Cobalt"
+          }
+        },
+        {
+          "type": "product",
+          "settings": {
+            "color": "#7a3e9d",
+            "word": "Plum"
+          }
+        },
+        {
+          "type": "product",
+          "settings": {
+            "color": "#f0dfa8",
+            "word": "Butter",
+            "dark_text": true
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

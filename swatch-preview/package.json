@@ -1,0 +1,11 @@
+{
+  "name": "swatch-preview",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Renders the unmodified sw-colour-stage.liquid with sample data into a static page you can open or deploy.",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node serve.js"
+  },
+  "devDependencies": { "liquidjs": "^10.25.0" }
+}
